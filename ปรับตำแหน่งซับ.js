@@ -1,8 +1,10 @@
+
 (function () {
-  function resetCaptionsBox(captionsBox) {
-    captionsBox.style.removeProperty('top');
-    captionsBox.style.removeProperty('bottom');
-    captionsBox.style.removeProperty('transform');
+  const CUSTOM_CLASS = 'vtt-line-custom';
+
+  function clearCustomPosition(captionsBox) {
+    captionsBox.classList.remove(CUSTOM_CLASS);
+    captionsBox.style.removeProperty('--vtt-top');
   }
 
   function applyVttLinePositions(video) {
@@ -19,30 +21,33 @@
         t.activeCues.length > 0
     );
 
-    resetCaptionsBox(captionsBox);
-    if (!activeTrack) return;
+    if (!activeTrack) {
+      clearCustomPosition(captionsBox);
+      return;
+    }
 
     const cues = Array.from(activeTrack.activeCues);
-    // มองหา cue ที่มีค่า line เป็นตัวเลข (เช่น line:17% -> line = 17, snapToLines = false)
     const positionedCue = cues.find(
       (cue) => typeof cue.line === 'number' && Number.isFinite(cue.line)
     );
 
-    if (!positionedCue) return;
+    if (!positionedCue) {
+      clearCustomPosition(captionsBox);
+      return;
+    }
 
     let topPercent = null;
     if (positionedCue.snapToLines === false) {
-      // เช่น line:17% ในไฟล์ VTT
       topPercent = Math.max(0, Math.min(90, positionedCue.line));
     } else if (positionedCue.line >= 0 && positionedCue.line <= 5) {
-      // กรณี line เป็นลำดับบรรทัดจากด้านบน เช่น line:0, line:1
       topPercent = Math.max(2, Math.min(80, positionedCue.line * 6 + 4));
     }
 
     if (topPercent !== null) {
-      captionsBox.style.setProperty('top', `${topPercent}%`, 'important');
-      captionsBox.style.setProperty('bottom', 'auto', 'important');
-      captionsBox.style.setProperty('transform', 'none', 'important');
+      captionsBox.style.setProperty('--vtt-top', `${topPercent}%`);
+      captionsBox.classList.add(CUSTOM_CLASS);
+    } else {
+      clearCustomPosition(captionsBox);
     }
   }
 
@@ -89,3 +94,4 @@
     });
   }
 })();
+
